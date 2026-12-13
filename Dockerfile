@@ -18,7 +18,7 @@ COPY . .
 RUN npm run build
 
 ENV NODE_ENV=production
-ENV DATA_DIR=/var/data
+ENV DATA_DIR=/tmp/data
 EXPOSE 3000
 
 CMD ["npm", "run", "start"]

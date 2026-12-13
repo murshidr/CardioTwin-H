@@ -39,13 +39,13 @@ or set `ML_ARTIFACT_SHA256`.
 ## Deploy the complete application
 
 The repository includes a Vercel frontend configuration and a Render Docker
-blueprint for the Express API, FastAPI model service, and SQLite data volume.
-SQLite cannot be kept on Vercel's ephemeral filesystem.
+blueprint for the Express API and FastAPI model service. The free Render
+configuration uses ephemeral storage for SQLite; it is intended for demos only.
 
 1. In Render, create a **Blueprint** from this repository and use `render.yaml`.
    Set `DEMO_USER_PASSCODE` to a unique value of at least 12 characters when
-   prompted. Render generates `JWT_SECRET` automatically. The blueprint uses a
-   persistent 1 GB disk for SQLite and the Singapore region.
+   prompted. Render generates `JWT_SECRET` automatically. The blueprint uses
+   the Free web-service plan in the Singapore region.
 2. Wait for `https://cardiotwin-h-api.onrender.com/health` to return `ok: true`.
    Sign in to the clinic and verify the Model status is available before trying
    an assessment.
@@ -53,11 +53,17 @@ SQLite cannot be kept on Vercel's ephemeral filesystem.
    repository root). Use the Vite settings already specified in `vercel.json`.
    Requests to `/api/*` are proxied to the Render service.
 
-The Render service uses the 2 GB compute plan plus a persistent disk; both are
-paid resources. Review current prices in Render before confirming deployment.
-This research prototype is not approved for real patient data or clinical use. Do not enter real
-patient information until privacy, security, backup, and legal reviews are
-complete.
+**Free-tier limitations:** Render spins down a free web service after 15 minutes
+without traffic, so its first request after idle can take about a minute. SQLite
+data on the local filesystem is lost on spin-down, restart, and redeploy. The
+free service also has limited memory; if the Node and Python processes exceed
+it, the service may restart or fail health checks. Use synthetic demo data only.
+For persistent records and reliable availability, use a paid host with persistent
+storage or migrate the database to a separately hosted persistent database.
+
+This research prototype is not approved for real patient data or clinical use.
+Do not enter real patient information until privacy, security, backup, and legal
+reviews are complete.
 
 ## App routes
 
