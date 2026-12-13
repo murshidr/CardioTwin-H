@@ -116,3 +116,51 @@ test('simulation bridge failures map to HTTP 503 without a fallback result', asy
     code: 'ML_BRIDGE_UNAVAILABLE',
   });
 });
+
+test('model-backed simulations are marked as non-demo before persistence', async () => {
+  installBridgeResponse(200, {
+    assessmentId: 'assessment-1',
+    label: 'Plan A',
+    description: 'Test intervention',
+    originalScore: 42,
+    originalCategory: 'Medium',
+    simulatedScore: 37,
+    simulatedCategory: 'Medium',
+    delta: -5,
+    modifiedParams: {
+      systolicBp: 120,
+      cholesterol: 190,
+      bmi: 24,
+      smokingStatus: 'never',
+      physicalActivity: 'moderate',
+    },
+    shapFactors: [],
+    shapShifts: [],
+    modelType: 'GradientBoostingClassifier',
+    modelVersion: 'model-v1',
+    validationMetrics: null,
+    inferenceSource: 'joblib-fastapi',
+  });
+
+  const simulation = await simulateWithBridge(
+    input,
+    {
+      ...predictionPayload,
+      riskCategory: 'Medium',
+      shapFactors: [],
+      primaryNarrative: 'Test narrative',
+      inferenceSource: 'joblib-fastapi',
+      isDemo: false,
+    },
+    {
+      systolicBp: 120,
+      cholesterol: 190,
+      bmi: 24,
+      smokingStatus: 'never',
+      physicalActivity: 'moderate',
+    },
+    'assessment-1'
+  );
+
+  assert.equal(simulation.isDemo, false);
+});

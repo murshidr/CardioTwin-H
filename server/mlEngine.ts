@@ -237,5 +237,5 @@ export async function simulateWithBridge(
     throw new MlBridgeUnavailableError('The ML service returned an invalid simulation payload.');
   }
 
-  return result as unknown as SimulationResult;
+  return { ...(result as unknown as SimulationResult), isDemo: false };
 }
