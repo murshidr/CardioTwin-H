@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="420" height="84" viewBox="0 0 420 84" fill="none">
+  <path d="M66 70C53 61 24 42 24 25C24 14 31 8 41 8C50 8 57 13 61 22C65 13 72 8 81 8C91 8 98 14 98 25C98 42 69 61 66 70Z" stroke="#C6E827" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M9 40H38L45 40L51 29L59 52L66 36L71 40H106" stroke="#F0F3E8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="123" y="52" fill="#F0F3E8" font-family="Arial, Helvetica, sans-serif" font-size="39" font-weight="700" letter-spacing="-1.8">CardioTwin</text>
+  <text x="335" y="52" fill="#C6E827" font-family="Arial, Helvetica, sans-serif" font-size="39" font-weight="700" letter-spacing="-1.8">-H</text>
+</svg>

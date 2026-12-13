@@ -1,0 +1,13 @@
+{
+  "positiveClassIndex": 1,
+  "categoricalMode": "numeric",
+  "columnAliases": {
+    "sysBP": "systolic_bp",
+    "diaBP": "diastolic_bp",
+    "totChol": "cholesterol",
+    "BMI": "bmi",
+    "currentSmoker": "smoking_status",
+    "heartRate": "heart_rate"
+  },
+  "defaultValues": {}
+}

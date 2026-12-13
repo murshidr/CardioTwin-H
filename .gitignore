@@ -1,0 +1,16 @@
+node_modules/
+.venv/
+__pycache__/
+.pytest_cache/
+.aistudio/
+public/assets/aistudio/
+/data/
+*.db
+*.db-*
+build/
+dist/
+coverage/
+.DS_Store
+*.log
+.env*
+!.env.example

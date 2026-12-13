@@ -1,0 +1,6 @@
+{
+  "name": "CardioTwin-H",
+  "description": "CardioTwin-H by BFT — AI-Assisted Cardiovascular Digital Twin, Risk Assessment, SHAP Explainability, and Scenario Simulation Platform.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
