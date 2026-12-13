@@ -1337,7 +1337,7 @@ app.get('/api/report/pdf/:assessmentId', requireAuth, (req: AuthenticatedRequest
     .prepare('SELECT full_name FROM users WHERE user_id = ?')
     .get(req.auth!.userId) as { full_name: string } | undefined;
 
-  const ok = streamClinicalReportPdf(req.params.assessmentId, userRow?.full_name ?? 'Dr. Ananya Nair', res);
+  const ok = streamClinicalReportPdf(req.params.assessmentId, userRow?.full_name ?? 'Demo Clinician', res);
   if (!ok) {
     res.status(404).json({ error: 'Clinical assessment report not found.' });
   }

@@ -36,6 +36,29 @@ or set `ML_ARTIFACT_SHA256`.
   virtual environment).
 - `npm run build` — production frontend build.
 
+## Deploy the complete application
+
+The repository includes a Vercel frontend configuration and a Render Docker
+blueprint for the Express API, FastAPI model service, and SQLite data volume.
+SQLite cannot be kept on Vercel's ephemeral filesystem.
+
+1. In Render, create a **Blueprint** from this repository and use `render.yaml`.
+   Set `DEMO_USER_PASSCODE` to a unique value of at least 12 characters when
+   prompted. Render generates `JWT_SECRET` automatically. The blueprint uses a
+   persistent 1 GB disk for SQLite and the Singapore region.
+2. Wait for `https://cardiotwin-h-api.onrender.com/health` to return `ok: true`.
+   Sign in to the clinic and verify the Model status is available before trying
+   an assessment.
+3. In Vercel, import the same repository and choose **CardioTwin-H** (the
+   repository root). Use the Vite settings already specified in `vercel.json`.
+   Requests to `/api/*` are proxied to the Render service.
+
+The Render service uses the 2 GB compute plan plus a persistent disk; both are
+paid resources. Review current prices in Render before confirming deployment.
+This research prototype is not approved for real patient data or clinical use. Do not enter real
+patient information until privacy, security, backup, and legal reviews are
+complete.
+
 ## App routes
 
 - `/` — Public CardioTwin-H research overview and project introduction.

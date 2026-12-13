@@ -85,6 +85,6 @@ test('seeded score overrides and their related records are marked as demo data',
     process.chdir(originalCwd);
     if (originalDemoPasscode === undefined) delete process.env.DEMO_USER_PASSCODE;
     else process.env.DEMO_USER_PASSCODE = originalDemoPasscode;
-    fs.rmSync(tempDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    fs.rmSync(tempDir, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 });
   }
 });

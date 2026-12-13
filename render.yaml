@@ -1,0 +1,26 @@
+services:
+  - type: web
+    name: cardiotwin-h-api
+    runtime: docker
+    plan: 1c-2g
+    region: singapore
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    disk:
+      name: cardiotwin-h-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATA_DIR
+        value: /var/data
+      - key: ML_SERVICE_URL
+        value: http://127.0.0.1:8001
+      - key: ML_AUTO_START
+        value: "true"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DEMO_USER_PASSCODE
+        sync: false
