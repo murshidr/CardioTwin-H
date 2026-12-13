@@ -482,7 +482,12 @@ app.post('/api/patients', requireAuth, async (req: AuthenticatedRequest, res, ne
       74,
       98,
       36.7,
-      now
+      now,
+      pred.artifactHash ?? null,
+      pred.schemaVersion ?? null,
+      pred.modelName ?? null,
+      pred.modelStatus ?? null,
+      pred.timestamp ?? now
     );
 
     db.prepare(
@@ -893,7 +898,12 @@ app.post('/api/predict-risk', requireAuth, async (req: AuthenticatedRequest, res
   });
 
   db.prepare(
-    'INSERT INTO risk_assessment (assessment_id, patient_id, risk_score, risk_category, model_type, model_version, validation_metrics, inference_source, is_demo, systolic_bp, diastolic_bp, cholesterol, bmi, smoking_status, physical_activity, heart_rate, spo2, temperature, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+    `INSERT INTO risk_assessment (
+      assessment_id, patient_id, risk_score, risk_category, model_type, model_version,
+      validation_metrics, inference_source, is_demo, systolic_bp, diastolic_bp, cholesterol,
+      bmi, smoking_status, physical_activity, heart_rate, spo2, temperature, created_at,
+      artifact_hash, schema_version, model_name, model_status, scored_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   ).run(
     assessmentId,
     patient.patient_id,
