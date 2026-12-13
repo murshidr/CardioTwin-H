@@ -34,9 +34,16 @@ export function SimulationView({
 
   useEffect(() => {
     if (simulations.length > 0) {
-      // Default to lowest-risk (recommended) plan
-      let bestIdx = 0;
-      for (let i = 1; i < simulations.length; i++) {
+      const explainableIndices = simulations
+        .map((simulation, index) => (simulation.shapShifts.length > 0 ? index : -1))
+        .filter((index) => index >= 0);
+      const candidateIndices =
+        explainableIndices.length > 0
+          ? explainableIndices
+          : simulations.map((_, index) => index);
+
+      let bestIdx = candidateIndices[0];
+      for (const i of candidateIndices.slice(1)) {
         if (simulations[i].simulatedScore < simulations[bestIdx].simulatedScore) {
           bestIdx = i;
         }
@@ -177,14 +184,14 @@ export function SimulationView({
         </div>
 
         <div className="flex flex-wrap items-center gap-3 shrink-0">
-          {simulations.length === 0 && (
+          {simulations.length > 0 && activeSim?.shapShifts.length === 0 && (
             <button
               type="button"
               onClick={handleGenerateRecommendedPresets}
               disabled={generatingPresets}
               className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full bg-light-secondary-container dark:bg-dark-secondary-container text-light-on-secondary-container dark:text-dark-on-secondary-container font-label text-label-lg hover:opacity-90 cursor-pointer"
             >
-              <span>{generatingPresets ? 'Generating...' : 'Generate 3 Standard Plans'}</span>
+              <span>{generatingPresets ? 'Generating...' : 'Generate Model-Based SHAP Plans'}</span>
             </button>
           )}
           <button
@@ -323,26 +330,33 @@ export function SimulationView({
                 </span>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
-                {activeSim.shapShifts.map((shift) => (
-                  <div
-                    key={shift.feature}
-                    className="rounded-md bg-light-surface-container-low dark:bg-dark-surface-container p-4 flex flex-col gap-2"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-label text-label-lg text-light-on-surface dark:text-dark-on-surface">
-                        {shift.label}
-                      </span>
-                      <span className="font-mono text-mono-sm text-light-primary dark:text-dark-primary tabular-nums whitespace-nowrap">
-                        {shift.beforeShap >= 0 ? '+' : ''}
-                        {shift.beforeShap.toFixed(2)} → {shift.afterShap >= 0 ? '+' : ''}
-                        {shift.afterShap.toFixed(2)}
-                      </span>
+                {activeSim.shapShifts.length === 0 ? (
+                  <p className="col-span-full rounded-md bg-light-surface-container-low dark:bg-dark-surface-container p-4 font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    This preloaded demo plan has an example score but no model-computed SHAP data.
+                    Generate model-based plans above to view attribution shifts.
+                  </p>
+                ) : (
+                  activeSim.shapShifts.map((shift) => (
+                    <div
+                      key={shift.feature}
+                      className="rounded-md bg-light-surface-container-low dark:bg-dark-surface-container p-4 flex flex-col gap-2"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-label text-label-lg text-light-on-surface dark:text-dark-on-surface">
+                          {shift.label}
+                        </span>
+                        <span className="font-mono text-mono-sm text-light-primary dark:text-dark-primary tabular-nums whitespace-nowrap">
+                          {shift.beforeShap >= 0 ? '+' : ''}
+                          {shift.beforeShap.toFixed(2)} → {shift.afterShap >= 0 ? '+' : ''}
+                          {shift.afterShap.toFixed(2)}
+                        </span>
+                      </div>
+                      <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                        {shift.summary}
+                      </p>
                     </div>
-                    <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                      {shift.summary}
-                    </p>
-                  </div>
-                ))}
+                  ))
+                )}
               </div>
             </section>
           )}
