@@ -9,15 +9,19 @@ import {
 
 const originalFetch = globalThis.fetch;
 const originalServiceUrl = process.env.ML_SERVICE_URL;
+const originalAutoStart = process.env.ML_AUTO_START;
 
 afterEach(() => {
   globalThis.fetch = originalFetch;
   if (originalServiceUrl === undefined) delete process.env.ML_SERVICE_URL;
   else process.env.ML_SERVICE_URL = originalServiceUrl;
+  if (originalAutoStart === undefined) delete process.env.ML_AUTO_START;
+  else process.env.ML_AUTO_START = originalAutoStart;
 });
 
 function installBridgeResponse(status: number, payload: unknown): void {
   process.env.ML_SERVICE_URL = 'http://ml-bridge.test';
+  process.env.ML_AUTO_START = 'false';
   globalThis.fetch = (async () =>
     new Response(JSON.stringify(payload), {
       status,
@@ -72,6 +76,25 @@ test('prediction exposes one model score and rejects legacy duplicate scores', a
     logregScore: 42,
   });
   await assert.rejects(predictWithBridge(input), MlBridgeUnavailableError);
+});
+
+test('a bridge connection failure attempts recovery and retries once', async () => {
+  process.env.ML_SERVICE_URL = 'http://ml-bridge.test';
+  process.env.ML_AUTO_START = 'false';
+  let attempts = 0;
+  globalThis.fetch = (async () => {
+    attempts += 1;
+    if (attempts === 1) throw new TypeError('fetch failed');
+    return new Response(JSON.stringify(predictionPayload), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  }) as typeof fetch;
+
+  const prediction = await predictWithBridge(input);
+
+  assert.equal(prediction.modelScore, 42);
+  assert.equal(attempts, 2);
 });
 
 test('simulation bridge failures map to HTTP 503 without a fallback result', async () => {

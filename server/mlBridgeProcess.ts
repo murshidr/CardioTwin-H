@@ -4,6 +4,7 @@ import path from 'node:path';
 
 let managedProcess: ChildProcess | null = null;
 let hooksRegistered = false;
+let startupPromise: Promise<void> | null = null;
 
 function getMlServiceBaseUrl(): string {
   const configured = process.env.ML_SERVICE_URL?.trim();
@@ -72,6 +73,18 @@ function registerShutdownHooks(): void {
   });
 }
 
+async function waitForBridge(baseUrl: string, child: ChildProcess): Promise<void> {
+  for (let i = 0; i < 45; i++) {
+    if (await isBridgeHealthy(baseUrl)) {
+      console.log(`[ML Bridge] FastAPI .joblib bridge ready on ${baseUrl}`);
+      return;
+    }
+    if (managedProcess !== child) return;
+    await new Promise((resolve) => setTimeout(resolve, 250));
+  }
+  console.warn(`[ML Bridge] FastAPI did not become ready on ${baseUrl} within 45 seconds.`);
+}
+
 /**
  * Ensures the FastAPI .joblib inference bridge is running locally when Python + uvicorn
  * are present. Scoring remains fail-closed if the service or artifact is unavailable.
@@ -86,59 +99,77 @@ export async function ensureMlBridgeRunning(): Promise<void> {
     return;
   }
 
-  const pythonBin = resolvePythonExecutable();
-  if (!pythonBin) {
-    console.warn('[ML Bridge] No local .venv Python runtime found; live scoring is unavailable.');
+  if (startupPromise) {
+    await startupPromise;
     return;
   }
 
-  let host = '127.0.0.1';
-  let port = '8001';
-  try {
-    const parsed = new URL(baseUrl);
-    if (parsed.hostname) host = parsed.hostname;
-    if (parsed.port) port = parsed.port;
-  } catch {
-    // keep default 127.0.0.1:8001
+  if (managedProcess && managedProcess.exitCode === null && managedProcess.signalCode === null) {
+    await waitForBridge(baseUrl, managedProcess);
+    return;
   }
 
-  const child = spawn(
-    pythonBin,
-    ['-m', 'uvicorn', 'ml_service.app:app', '--host', host, '--port', port],
-    {
-      cwd: process.cwd(),
-      env: process.env,
-      stdio: ['ignore', 'pipe', 'pipe'],
-      windowsHide: true,
-    }
-  );
-
-  managedProcess = child;
-  registerShutdownHooks();
-
-  child.stderr?.on('data', (chunk: Buffer) => {
-    const msg = chunk.toString().trim();
-    if (msg && msg.toLowerCase().includes('error')) {
-      console.warn(`[ML Bridge] ${msg}`);
-    }
-  });
-
-  child.on('exit', (code) => {
-    if (managedProcess === child) {
-      managedProcess = null;
-    }
-    if (code !== null && code !== 0) {
-      console.warn(`[ML Bridge] FastAPI process exited with code ${code}; live scoring is unavailable.`);
-    }
-  });
-
-  // Wait briefly for FastAPI startup and .joblib load so the first request hits live inference
-  for (let i = 0; i < 24; i++) {
-    if (!managedProcess) break;
-    if (await isBridgeHealthy(baseUrl)) {
-      console.log(`[ML Bridge] FastAPI .joblib bridge ready on ${baseUrl}`);
+  startupPromise = (async () => {
+    const pythonBin = resolvePythonExecutable();
+    if (!pythonBin) {
+      console.warn('[ML Bridge] No local .venv Python runtime found; live scoring is unavailable.');
       return;
     }
-    await new Promise((resolve) => setTimeout(resolve, 250));
+
+    let host = '127.0.0.1';
+    let port = '8001';
+    try {
+      const parsed = new URL(baseUrl);
+      if (parsed.hostname) host = parsed.hostname;
+      if (parsed.port) port = parsed.port;
+    } catch {
+      // keep default 127.0.0.1:8001
+    }
+
+    const child = spawn(
+      pythonBin,
+      ['-m', 'uvicorn', 'ml_service.app:app', '--host', host, '--port', port],
+      {
+        cwd: process.cwd(),
+        env: process.env,
+        stdio: ['ignore', 'pipe', 'pipe'],
+        windowsHide: true,
+      }
+    );
+
+    managedProcess = child;
+    registerShutdownHooks();
+
+    child.stdout?.on('data', (chunk: Buffer) => {
+      const msg = chunk.toString().trim();
+      if (msg) console.log(`[ML Bridge] ${msg}`);
+    });
+
+    child.stderr?.on('data', (chunk: Buffer) => {
+      const msg = chunk.toString().trim();
+      if (msg) console.warn(`[ML Bridge] ${msg}`);
+    });
+
+    child.on('error', (error) => {
+      if (managedProcess === child) managedProcess = null;
+      console.error(`[ML Bridge] Could not start FastAPI: ${error.message}`);
+    });
+
+    child.on('exit', (code, signal) => {
+      if (managedProcess === child) managedProcess = null;
+      if (code !== 0) {
+        console.warn(
+          `[ML Bridge] FastAPI process exited (code=${code}, signal=${signal ?? 'none'}); live scoring is unavailable.`
+        );
+      }
+    });
+
+    await waitForBridge(baseUrl, child);
+  })();
+
+  try {
+    await startupPromise;
+  } finally {
+    startupPromise = null;
   }
 }

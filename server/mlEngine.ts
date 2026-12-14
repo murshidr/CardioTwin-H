@@ -8,6 +8,7 @@ import type {
   SmokingStatus,
   ActivityLevel,
 } from '../src/types/cardiotwin.ts';
+import { ensureMlBridgeRunning } from './mlBridgeProcess.ts';
 
 export interface EnsembleInput {
   age: number;
@@ -104,7 +105,19 @@ async function bridgePost(pathname: string, payload: unknown): Promise<unknown> 
       signal: AbortSignal.timeout(getMlTimeoutMs()),
     });
   } catch (error) {
-    throw new MlBridgeUnavailableError(`The ML service could not be reached: ${getErrorMessage(error)}.`);
+    await ensureMlBridgeRunning();
+    try {
+      response = await fetch(`${getMlServiceBaseUrl()}${pathname}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(getMlTimeoutMs()),
+      });
+    } catch (retryError) {
+      throw new MlBridgeUnavailableError(
+        `The ML service could not be reached after recovery was attempted: ${getErrorMessage(retryError)}.`
+      );
+    }
   }
 
   if (!response.ok) {
@@ -136,6 +149,7 @@ export async function getMlBridgeStatus(): Promise<MlBridgeStatus> {
   });
 
   try {
+    await ensureMlBridgeRunning();
     const res = await fetch(`${getMlServiceBaseUrl()}/health`, {
       method: 'GET',
       signal: AbortSignal.timeout(1200),
