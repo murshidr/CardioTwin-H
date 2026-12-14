@@ -31,10 +31,21 @@ or set `ML_ARTIFACT_SHA256`.
 
 - `npm run lint` — TypeScript type check.
 - `npm run test:ml` — ML bridge and client API tests.
-- `npm run test:db` — SQLite migration and demo-data tests.
+- `npm run test:db` — SQLite migration, demo-data, and PDF layout tests.
 - `npm run test:python` — Python model-loader tests (requires the project
   virtual environment).
 - `npm run build` — production frontend build.
+
+## Clinical summary PDFs
+
+Assessment PDFs use an embedded Source Sans 3 font and are watermarked **DRAFT**.
+The bundled font files are distributed under the SIL Open Font License 1.1.
+They are two pages by default; saved scenario overflow adds continuation pages.
+The displayed 0-100 Priority Index is a model output, not an individual
+probability. The report marks validation, training-size, input-provenance, and
+clinician-finalization details as unavailable when the application has not
+stored them. It is not a signed clinical record and must not be used for
+diagnosis or treatment decisions.
 
 ## Deploy the complete application
 
